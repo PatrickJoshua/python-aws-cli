@@ -1,3 +1,4 @@
+#!venv/bin/python
 # compare_s3_buckets.py
 import boto3
 import sys

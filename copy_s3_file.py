@@ -1,3 +1,4 @@
+#!venv/bin/python
 # copy_s3_file.py
 import boto3
 import sys

@@ -1,3 +1,4 @@
+#!venv/bin/python
 ﻿import os
 import databricks.sql
 from mfa_utils import generate_mfa_token

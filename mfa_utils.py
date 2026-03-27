@@ -1,3 +1,4 @@
+#!venv/bin/python
 import pyotp
 import time
 import sys
