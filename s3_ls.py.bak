@@ -1,0 +1,61 @@
+import boto3
+import sys
+from mfa_utils import generate_mfa_token
+from urllib.parse import urlparse
+
+def get_mfa_session():
+    mfa_token = generate_mfa_token()
+    sts = boto3.client('sts')
+    mfa_arn = "arn:aws:iam::994897438290:mfa/gauth"
+    try:
+        response = sts.get_session_token(SerialNumber=mfa_arn, TokenCode=mfa_token)
+        creds = response['Credentials']
+        return boto3.Session(
+            aws_access_key_id=creds['AccessKeyId'],
+            aws_secret_access_key=creds['SecretAccessKey'],
+            aws_session_token=creds['SessionToken']
+        )
+    except Exception as e:
+        print(f"Error getting MFA session: {e}")
+        return None
+
+def list_objects(session, s3_path):
+    parsed = urlparse(s3_path)
+    bucket = parsed.netloc
+    prefix = parsed.path.lstrip('/')
+    
+    s3 = session.client('s3')
+    try:
+        paginator = s3.get_paginator('list_objects_v2')
+        pages = paginator.paginate(Bucket=bucket, Prefix=prefix, Delimiter='/')
+        
+        print(f"Listing {s3_path}:")
+        
+        found = False
+        for page in pages:
+            if 'CommonPrefixes' in page:
+                for cp in page['CommonPrefixes']:
+                    print(f" PRE {cp['Prefix']}")
+                    found = True
+            if 'Contents' in page:
+                for obj in page['Contents']:
+                    print(f"{obj['LastModified']} {obj['Size']:10} {obj['Key']}")
+                    found = True
+        
+        if not found:
+            print("No objects or prefixes found.")
+            
+    except Exception as e:
+        print(f"Error listing objects: {e}")
+
+if __name__ == "__main__":
+    if len(sys.argv) < 2:
+        print("Usage: python s3_ls.py <s3_path>")
+        sys.exit(1)
+    
+    s3_path = sys.argv[1]
+    session = get_mfa_session()
+    if session:
+        list_objects(session, s3_path)
+    else:
+        print("Failed to initialize MFA session.")
